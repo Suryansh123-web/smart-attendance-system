@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Scan QR + Verify Face</title>
+  <script src="{{ url_for('static', filename='js/html5-qrcode.min.js') }}"></script>
+  <style>
+    #reader { width: 400px; margin: 10px auto; }
+    #cameraOverlay { display:none; text-align:center; }
+    video { border:1px solid #333; width:320px; height:240px;}
+  </style>
+</head>
+<body>
+  <h2>Scan QR to Start Face Verification</h2>
+  <div id="reader"></div>
+
+  <div id="cameraOverlay">
+    <p>Camera open — please look at the camera and slightly move your head</p>
+    <video id="verifyVideo" autoplay playsinline></video>
+    <div id="status"></div>
+    <button id="cancelBtn">Cancel</button>
+  </div>
+
+  <script>
+    // Initialize QR scanner
+    const scanner = new Html5Qrcode("reader");
+    const config = { fps: 10, qrbox: 250 };
+    scanner.start(
+      { facingMode: "environment" },
+      config,
+      onScanSuccess,
+      onScanFailure
+    ).catch(err => console.error("QR start fail:", err));
+
+    function onScanSuccess(decodedText, decodedResult) {
+      // stop scanner to avoid double decode
+      scanner.pause(true);
+      startVerification(decodedText);
+    }
+    function onScanFailure(err) { /* ignore */ }
+
+    // verification flow
+    const overlay = document.getElementById('cameraOverlay');
+    const video = document.getElementById('verifyVideo');
+    const status = document.getElementById('status');
+    const cancelBtn = document.getElementById('cancelBtn');
+
+    let stream = null;
+
+    async function startVerification(roll) {
+      overlay.style.display = 'block';
+      status.innerText = 'Starting camera...';
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        video.srcObject = stream;
+
+        // capture frame 1, wait ~0.8s, capture frame 2
+        const frame1 = await captureFrame();
+        await sleep(800);
+        const frame2 = await captureFrame();
+
+        status.innerText = 'Sending for verification...';
+
+        const resp = await fetch('/verify_and_mark', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ roll_no: roll, frames: [frame1, frame2] })
+        });
+        const j = await resp.json();
+
+        if (j.ok) {
+          status.innerText = '✅ ' + j.message;
+        } else {
+          status.innerText = '⚠️ ' + (j.message || 'Verification failed');
+        }
+      } catch (e) {
+        status.innerText = 'Error: ' + e;
+      } finally {
+        // keep camera on if you want for next student OR stop and restart QR scanning
+        // We'll stop camera and restart QR scanner so next student can scan QR.
+        stopCamera();
+        overlay.style.display = 'none';
+        scanner.resume(); // resume QR scanning
+      }
+    }
+
+    cancelBtn.onclick = () => {
+      stopCamera();
+      overlay.style.display = 'none';
+      scanner.resume();
+    };
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function captureFrame() {
+      const c = document.createElement('canvas');
+      c.width = video.videoWidth || 320;
+      c.height = video.videoHeight || 240;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(video, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Register Student</title>
+  <style>
+    /* minimal */
+  </style>
+</head>
+<body>
+  <h2>Register Student</h2>
+  <form id="regForm" method="post" action="/register">
+    <input name="name" placeholder="Name" required>
+    <input name="roll" placeholder="Roll No" required>
+    <input name="email" placeholder="Email">
+    <input type="hidden" name="face_image" id="face_image">
+    <button type="submit">Register</button>
+  </form>
+
+  <h3>Capture face</h3>
+  <video id="video" autoplay playsinline width="320" height="240" style="border:1px solid #333"></video>
+  <br>
+  <button id="capture">Capture Face (required)</button>
+  <canvas id="canvas" width="320" height="240" style="display:none"></canvas>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const captureBtn = document.getElementById('capture');
+    const faceInput = document.getElementById('face_image');
+
+    navigator.mediaDevices.getUserMedia({ video: true })
+    .then(stream => video.srcObject = stream)
+    .catch(e => alert('Camera error: ' + e));
+
+    captureBtn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg');
+      faceInput.value = dataUrl;
+      alert('Captured. Now submit the form to register.');
+    });
+  </script>
+</body>
+</html>

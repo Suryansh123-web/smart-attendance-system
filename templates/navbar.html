@@ -1,0 +1,41 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold" href="{{ url_for('home') }}">FaceGo</a>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto">
+
+        <!-- HOME -->
+        <li class="nav-item">
+          <a class="nav-link {% if request.path == '/' %}active{% endif %}" 
+             href="{{ url_for('home') }}">🏠 Home</a>
+        </li>
+
+        <!-- QR SCAN PAGE (FIXED NAME) -->
+        <li class="nav-item">
+          <a class="nav-link {% if request.path == '/scan_qr' %}active{% endif %}" 
+             href="{{ url_for('scan_qr_page') }}">📷 Scan QR</a>  <!-- FIXED -->
+        </li>
+
+        <!-- VIEW ATTENDANCE -->
+        <li class="nav-item">
+          <a class="nav-link {% if request.path == '/view_attendance' %}active{% endif %}" 
+             href="{{ url_for('view_attendance') }}">📋 View Attendance</a>
+        </li>
+      </ul>
+
+      {% if session.get('admin_logged_in') %}
+      <ul class="navbar-nav">
+        <li class="nav-item">
+          <a class="nav-link text-light fw-bold" href="{{ url_for('logout') }}">🚪 Logout</a>
+        </li>
+      </ul>
+      {% endif %}
+
+    </div>
+  </div>
+</nav>
